@@ -25,25 +25,19 @@ jobs:
           token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Import GPG signing key
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-        run: |
-          echo "$GPG_PRIVATE_KEY" | gpg --batch --import
-          KEYID=$(gpg --list-secret-keys --keyid-format LONG | awk '/^sec/{print $2}' | cut -d/ -f2 | head -1)
-          echo "KEYID=$KEYID" >> $GITHUB_ENV
-          echo "use-agent" >> ~/.gnupg/gpg.conf
-          echo "pinentry-mode loopback" >> ~/.gnupg/gpg.conf
-          echo "allow-loopback-pinentry" >> ~/.gnupg/gpg-agent.conf
-          gpgconf --kill gpg-agent
+        id: import_gpg
+        uses: crazy-max/ghaction-import-gpg@v6
+        with:
+          gpg_private_key: ${{ secrets.GPG_PRIVATE_KEY }}
+          passphrase: ${{ secrets.GPG_PASSPHRASE }}
+          git_user_signingkey: true
+          git_commit_gpgsign: true
+          git_tag_gpgsign: true
 
-      - name: Configure git signing
+      - name: Configure git identity
         run: |
-          git config --global user.name "char46"
-          git config --global user.email "haosiru@h-sr.cn"
-          git config --global user.signingkey "$KEYID"
-          git config --global commit.gpgsign true
-          git config --global tag.gpgsign true
+          git config --global user.name "AyuGram CI"
+          git config --global user.email "ci@char-46.users.noreply.github.com"
 
       - name: Resolve upstream tag
         id: ver
