@@ -2,7 +2,7 @@ name: Windows
 
 on:
   push:
-    branches: [dev]
+    branches: [dev, multi-backend]
     paths-ignore:
       - '**.md'
       - '.github/ISSUE_TEMPLATE/**'
