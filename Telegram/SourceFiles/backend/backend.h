@@ -6,6 +6,7 @@
 // Copyright @char46, 2026
 #pragma once
 
+#include <QtCore/QByteArray>
 #include <QtCore/QString>
 #include <vector>
 

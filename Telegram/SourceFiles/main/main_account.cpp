@@ -68,7 +68,6 @@ Storage::Domain &Account::domainLocal() const {
 
 void Account::setBackendCredentials(int apiId, const QString &apiHash) {
 	if (apiId <= 0) {
-		const auto official = Backend::Official();
 		local().clearPref(kBackendApiIdPref);
 		local().clearPref(kBackendApiHashPref);
 		return;
