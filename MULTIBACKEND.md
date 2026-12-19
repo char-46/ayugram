@@ -31,8 +31,8 @@ Backend = { apiId, apiHash, dcOptions[] }
 
 - Official backend: fields empty in the UI → `Backend::Official()` supplies
   the `config.h` values and built-in DC list.
-- Custom backend: imported once from a backend config / QR, stored encrypted
-  in the account prefs.
+- Custom backend: imported once from a backend config / QR, stored in the
+  account prefs.
 
 Every new account on a backend references that backend; the user never
 re-types apiId/apiHash when adding another account.
