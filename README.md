@@ -1,209 +1,217 @@
-# AyuGram (Bush2021's fork)
+# AyuGram
 
 ![AyuGram Logo](.github/AyuGram.png)
-![AyuChan](.github/AyuChan.png)
 
-[ English | [Русский](README-RU.md) ]
+[English | [Русский](README-RU.md) | [中文](README-ZH.md)]
 
-A personal fork of [AyuGram Desktop](https://github.com/AyuGram/AyuGramDesktop),
-which is based on [Telegram Desktop](https://github.com/telegramdesktop/tdesktop).
-Bush2021 maintains this fork to bring in upstream changes promptly while keeping
-AyuGram features and adding features for personal use. Merge conflicts are resolved
-with those features in mind, and changes are built on GitHub Actions runners.
+AyuGram is a Telegram Desktop fork. This repository tracks
+[Bush2021/ayugram](https://github.com/Bush2021/ayugram), which is based on
+[AyuGram Desktop](https://github.com/AyuGram/AyuGramDesktop) and
+[Telegram Desktop](https://github.com/telegramdesktop/tdesktop). It adds a
+multi-backend credential layer on top of that codebase.
 
-Development builds are on the [Nightly](#development-builds) prerelease.
-[Releases](https://github.com/Bush2021/ayugram/releases) follow upstream version
-releases.
+Upstream changes are merged into this fork and built with GitHub Actions.
+Development builds are published on the [Nightly](https://github.com/char-46/ayugram/releases/tag/nightly)
+prerelease. Versioned builds follow upstream releases.
 
-## What this fork adds
+## Multi-backend accounts
+
+This fork adds per-account MTProto credentials. Each account keeps its own
+`apiId`, `apiHash`, and DC options, and all accounts remain connected at the
+same time. Authentication calls read credentials from the active account's
+connection rather than from compile-time constants.
+
+- `Backend::Info` holds `apiId`, `apiHash`, and DC endpoints, with JSON import
+  and export. The official backend falls back to the values in `config.h`.
+- `MTP::Instance::Fields` carries `apiId` and `apiHash`; each account owns one
+  `MTP::Instance`.
+- `auth.sendCode`, `auth.exportLoginToken`, `auth.initPasskeyLogin`, and the
+  `initConnection` wrapper use the credentials of the active instance.
+- `Main::Account` stores backend credentials in local prefs. Official accounts
+  store no override and use the built-in credentials.
+
+Not implemented: backend management UI, backend configuration or QR import UI,
+account grouping in the account list, and custom DC injection from
+`Backend::Info::dcOptions`. See [MULTIBACKEND.md](MULTIBACKEND.md).
+
+## Features from this fork
 
 ### Profile music covers
 
-The profile keeps AyuGram's album-cover card below Telegram's music and balance
-pills. Missing covers can be fetched, and the card can use colors from the cover.
+An album-cover card is shown below the music and balance pills in the profile.
+Missing covers can be fetched, and the card can use colors from the cover.
 
 ### Qt 6 adjustments on Windows
 
-The Windows build uses Qt 6 like upstream. This fork adjusts its CJK font fallback
-and fixes Qt 6 popup menu behavior.
-
-Translation language preferences are stored by language name so they survive
-moving from an older Qt 5 build to a Qt 6 build.
+The Windows build uses Qt 6. This fork adjusts CJK font fallback and Qt 6 popup
+menu behavior. Translation language preferences are stored by language name so
+they survive a move from a Qt 5 build to a Qt 6 build.
 
 ### Rare scripts on Windows
 
-Characters that the interface font lacks use the fonts Windows itself falls back to,
-such as Sans Serif Collection and Segoe UI Historic. Text in scripts like Linear A,
-Tai Tham, Yi or Bamum renders no matter how many other fonts are installed, instead
-of showing boxes. A character that no installed font covers shows the usual box
-rather than a black block. Windows 10 has no Sans Serif Collection, so some of these
-scripts still show boxes there.
+Characters missing from the interface font use Windows fallback fonts such as
+Sans Serif Collection and Segoe UI Historic. Text in scripts including Linear A,
+Tai Tham, Yi, and Bamum renders without extra fonts. Windows 10 has no Sans Serif
+Collection, so some of these scripts still show boxes there.
 
 ### OpenAI translation
 
-Use OpenAI or a compatible service for message translation. The model, API endpoint,
-API key, system prompt, and translation prompt are configurable. Both Responses and
-Chat Completions endpoints are supported.
-
-The API key is saved in the application's encrypted local settings. Selecting an
-external translation provider prompts you to confirm where message text will be sent.
+Message translation can use OpenAI or a compatible service. The model, API
+endpoint, API key, system prompt, and translation prompt are configurable, and
+both Responses and Chat Completions endpoints are supported. The API key is
+saved in encrypted local settings. Selecting an external provider shows what
+data is sent and where.
 
 ### CJK spacing
 
-Adds a space between Chinese or Japanese characters and Latin letters or digits, in
-the style of pangu.js. In messages, captions, link previews, chat list previews and
-notifications, the spacing only changes the display: quotes, Copy Text, and the
-message itself keep the original text. Separate options add the spaces to messages
-you send or edit. Code, links, mentions, hashtags and custom emoji stay untouched.
+A space is added between Chinese or Japanese characters and Latin letters or
+digits, following pangu.js. In messages, captions, link previews, chat list
+previews, and notifications the change affects display only; quotes, copied
+text, and the stored message keep the original text. Separate options add
+spaces to messages you send or edit. Code, links, mentions, hashtags, and custom
+emoji are unchanged.
 
 ### Original date of forwarded messages
 
-Shows when a forwarded message was first sent at the end of its "Forwarded from" line,
-for example "Forwarded from Durov • Mar 12 at 14:30". The time in the corner of the
-bubble still shows when the message arrived in the chat. The original time includes
-seconds when Show Message Seconds is on. Turn it on in AyuGram's Chats settings, under
-Messages.
+The "Forwarded from" line shows when a message was first sent, for example
+"Forwarded from Durov • Mar 12 at 14:30". The bubble timestamp still shows when
+the message arrived. The original time includes seconds when Show Message
+Seconds is enabled, in AyuGram's Chats settings under Messages.
 
 ### Settings backup
 
-Export Settings and Import Settings on AyuGram's Other page save and restore one JSON
-file. It holds the Telegram Desktop settings, experimental settings, keyboard
-shortcuts, the local settings of each logged-in account, AyuGram settings and message
-filters. Window positions, devices, the download folder and the interface scale stay
-on the device. The API key and proxies are included only when you select them, as
-plain text. Importing first saves the current settings to `tdata/ayu_backups`, then
-restarts the app. Privacy, folders and other cloud settings are kept by Telegram and
-are not part of the file.
+Export Settings and Import Settings on the Other page save and restore one JSON
+file. It contains Telegram Desktop settings, experimental settings, keyboard
+shortcuts, local settings for each logged-in account, AyuGram settings, and
+message filters. Window positions, devices, the download folder, and interface
+scale stay on the device. The API key and proxies are included only when
+selected, as plain text. Importing first saves the current settings to
+`tdata/ayu_backups`, then restarts the app. Privacy, folders, and other cloud
+settings are stored by Telegram and are not part of the file.
 
 ### Selecting a range of messages
 
-When unselected messages sit between the selected ones, the selection bar shows Select
-Between. It selects every message from the first selected message to the last. To
-select a range, select its first and last messages, then click Select Between. To
-extend the range, select a message above or below it and click Select Between again.
-Missing messages in the range load automatically, including in topics and comment
-threads. At most 100 messages can be selected; if the range holds more, the
-selection stays as it was and a notice says so.
+When unselected messages sit between selected ones, the selection bar offers
+Select Between. It selects every message from the first selected message to the
+last. Missing messages in the range load automatically, including in topics and
+comment threads. At most 100 messages can be selected; a larger range leaves the
+selection unchanged and shows a notice.
 
 ### Messages in common groups
 
-Another user's profile shows Messages in Common Groups when you share a group with them.
-It lists their 20 most recent messages from each common group, newest first. Click one
-to jump to it in its chat. Channels are not searched.
+Another user's profile shows Messages in Common Groups when you share a group.
+It lists their 20 most recent messages from each common group, newest first.
+Clicking one jumps to that message. Channels are not searched.
 
 ### Mention by ID
 
-Typing @ and a user ID in the message field, such as @123456789, makes the mention
-list suggest that user. In groups with Hide Members turned on, members who aren't
-admins see only admins in that list, so typing an ID lets them mention members who
-have no username. The suggestion appears only for someone the app already knows, such
-as a contact or someone whose profile you opened. Choosing it inserts a mention with
-their name, or their @username if they have one.
+Typing @ and a user ID, such as @123456789, suggests that user. In groups with
+Hide Members enabled, non-admins otherwise see only admins in the mention list,
+so an ID allows mentioning a member without a username. Only known users are
+suggested, such as contacts or profiles you have opened. The result inserts the
+name, or the @username when one exists.
 
 ### Updates
 
-AyuGram downloads updates in the background and installs them when it restarts,
-including rebuilds of the same version such as `v7.5.2-r1`. Choose what it installs
-with **Update channel** in AyuGram settings:
+AyuGram downloads updates in the background and installs them on restart,
+including rebuilds of the same version such as `v7.5.2-r1`. The Update channel
+setting selects the source:
 
 | Channel | Installs |
 | --- | --- |
 | Stable | Releases |
-| Beta | Releases and prereleases, which follow Telegram Desktop beta versions |
-| Nightly | All of the above and every build of the dev branch |
+| Beta | Releases and prereleases following Telegram Desktop beta versions |
+| Nightly | All of the above and every dev-branch build |
 
-AyuGram never goes back to an older version on its own. After you move to Stable or
-Beta, it keeps the version you have until that channel has a newer one. Changing the
-channel or turning off **Update automatically** drops an update that was already
-downloaded. Builds you compile yourself don't update, and AyuGram doesn't check for
-updates while it uses an MTProto proxy, since the check would bypass the proxy.
+AyuGram does not downgrade automatically. Changing the channel or turning off
+Update automatically discards an already downloaded update. Locally compiled
+builds do not update, and no update check runs while an MTProto proxy is active.
 
 ### Privacy and external requests
 
-This fork removes AyuGram's remote configuration service and crash report upload
+This fork removes AyuGram's remote configuration service and crash-report upload
 paths. Update checks download files only from this repository's
-[Update files](https://github.com/Bush2021/ayugram/releases/tag/updates) prerelease
-on GitHub, every 8 to 16 hours. Turn off **Update automatically** in AyuGram
-settings to stop them.
+[Update files](https://github.com/char-46/ayugram/releases/tag/updates)
+prerelease on GitHub, every 8 to 16 hours. Update automatically can be disabled
+in settings.
 
-- External translation and GIF search show disclosures before sending data to
-  the corresponding service or bot.
-- A user's registration date is estimated on the device from the user ID. Asking
-  a bot for a more precise date is optional and shows what will be sent first.
-- Fetching missing music artwork from Apple's iTunes Search service is off by
-  default. The setting explains which track information is sent when enabled.
-- AyuGram language packs are cached, with network refreshes limited to once per day.
-- Turning off Send Usage Statistics stops reporting how long channel posts stay on
-  screen, what you open from them and from News, and how long you listen to music.
-  Ghost mode's Don't Read Messages also stops these reports and skips marking
-  featured sticker and emoji packs as read.
+- External translation and GIF search show a notice before sending data.
+- A user's registration date is estimated locally from the user ID. Asking a bot
+  for a more precise date is optional and shows what will be sent.
+- Fetching missing music artwork from the iTunes Search service is off by
+  default. The setting describes which track information is sent when enabled.
+- Language packs are cached, with network refreshes limited to once per day.
+- Send Usage Statistics controls reports about channel post view time, opened
+  links and media, and music listening time. Ghost mode's Don't Read Messages
+  also stops these reports and skips marking featured sticker and emoji packs as
+  read.
 - Telegram's AI rewriting is unavailable in secret chats. Automatic rewriting
-  in other chats requires a Telegram Premium subscription.
-- Don't Sign In to Telegram Sites opens links to Telegram's own websites without the
-  login token Telegram adds to them.
-- Disable Global Search stops the chat list search from asking Telegram for public
-  chats and channels that match what you type.
-- Link Opening Rules remove the parameters you list from links you open, such as
-  `utm_source` or YouTube's `si`, and can open another domain instead, for example
+  elsewhere requires Telegram Premium.
+- Don't Sign In to Telegram Sites opens Telegram's own websites without the
+  login token added by Telegram.
+- Disable Global Search stops the chat list from requesting public chats and
+  channels that match the query.
+- Link Opening Rules remove listed parameters from opened links, such as
+  `utm_source` or YouTube's `si`, and can redirect domains, for example
   old.reddit.com for reddit.com. No rules are set by default. Messages keep the
   original link.
 
 ### Other changes
 
-- Ads have three modes: Show Ads, Camouflage, and Strict Block. Camouflage, the default,
+- Ads have three modes: Show Ads, Camouflage, and Strict Block. Camouflage
   requests ads but hides them; Strict Block skips ad requests.
-- The domains that Improve Link Previews uses can be edited as rules, one per line,
+- Domains used by Improve Link Previews can be edited as rules, one per line,
   such as `x.com fixupx.com`. A `*.` prefix covers subdomains and can keep them.
-- Session details show more fields: API ID, platform, creation date, whether the
-  session accepts secret chats and calls, and the server region.
-- Compatibility fixes preserve AyuGram settings as upstream UI code changes,
-  including the gift button toggle and filtering out sticker packs you have not added.
-- Reply to Forward is available for standard forwards. It is hidden in secret chats
-  and for messages that AyuGram forwards by copying or reuploading.
-- The build tooltip includes the source commit hash to help identify development builds.
+- Session details show API ID, platform, creation date, whether the session
+  accepts secret chats and calls, and the server region.
+- Compatibility updates preserve AyuGram settings as upstream UI code changes,
+  including the gift button toggle and filtering out sticker packs that have not
+  been added.
+- Reply to Forward is available for standard forwards. It is hidden in secret
+  chats and for messages this fork forwards by copying or reuploading.
+- The build tooltip includes the source commit hash.
 
 ### Secret chats (development builds)
 
 Secret chats were added after v7.2.9 and are available in development builds.
 They include text and media messages, encryption key comparison, self-destruct
-timers, and encrypted local storage. The v7.2.9 release does not include this feature.
+timers, and encrypted local storage. The v7.2.9 release does not include this
+feature.
 
 ## Downloads and updates
 
 ### Development builds
 
-The [Nightly](https://github.com/Bush2021/ayugram/releases/tag/nightly) prerelease
-has the newest build of the dev branch. It can contain features added since the
-latest release.
+The [Nightly](https://github.com/char-46/ayugram/releases/tag/nightly)
+prerelease contains the newest dev-branch build, which may include features
+added since the latest release.
 
 | System | Download |
 | --- | --- |
 | Windows x64 | `AyuGram_nightly_windows_x64.zip` |
 | macOS, Apple silicon | `AyuGram_nightly_macOS_arm64.zip` |
 
-Extract the whole archive; Windows builds include a `modules` folder that belongs
-alongside the executable. To keep getting these builds, choose **Nightly** as the
-update channel in AyuGram settings.
+Extract the whole archive. Windows builds include a `modules` folder that must
+stay beside the executable. Choose Nightly as the update channel to keep
+receiving these builds.
 
 ### Releases
 
-Download versioned packages from [Releases](https://github.com/Bush2021/ayugram/releases).
-Windows packages have `_windows_x64` in their filenames, and macOS packages have
-`_macOS_arm64`. The macOS packages run on Apple silicon Macs with macOS 12 or later.
-Older releases also have a `_Qt6_win10+` Windows package; the `_windows_x64`
-package in those releases uses Qt 5.
-
-Releases follow upstream releases. For newer changes between releases, use the
-Nightly builds above.
+Versioned packages are listed under
+[Releases](https://github.com/char-46/ayugram/releases). Windows package names
+contain `_windows_x64`, and macOS package names contain `_macOS_arm64`. macOS
+packages run on Apple silicon with macOS 12 or later. Older releases also
+include a `_Qt6_win10+` Windows package; the `_windows_x64` package in those
+releases uses Qt 5.
 
 ### Building from source
 
 See the build instructions for [Windows](docs/building-win.md),
 [macOS](docs/building-mac.md), and [Linux](docs/building-linux.md).
 
-For upstream AyuGram packages distributed through Winget, Scoop, Homebrew, or Linux
-package repositories, see the [upstream download instructions](https://github.com/AyuGram/AyuGramDesktop#downloads).
-The downloads for Bush2021's fork are the Actions artifacts and Releases linked above.
+For upstream AyuGram packages distributed through Winget, Scoop, Homebrew, or
+Linux package repositories, see the
+[upstream download instructions](https://github.com/AyuGram/AyuGramDesktop#downloads).
 
 ## Features inherited from AyuGram
 
@@ -215,31 +223,23 @@ The downloads for Bush2021's fork are the Actions artifacts and Releases linked 
 - Message translation
 - Media preview and quick reactions with force click on macOS
 
-See the [AyuGram documentation](https://docs.ayugram.one/desktop/) for shared features.
-The screenshots below show AyuGram's interface and shared settings.
+Shared features are described in the
+[AyuGram documentation](https://docs.ayugram.one/desktop/).
 
-<h3>
-  <details>
-    <summary>Preview</summary>
-    <table>
-      <tr>
-        <td><img src='.github/demos/demo1.png' width='268' alt='Preferences'></td>
-        <td><img src='.github/demos/demo2.png' width='268' alt='AyuGram Options'></td>
-        <td><img src='.github/demos/demo3.png' width='268' alt='Message Filters'></td>
-      </tr>
-      <tr>
-        <td><img src='.github/demos/demo4.png' width='268' alt='Appearance'></td>
-        <td><img src='.github/demos/demo5.png' width='268' alt='Chats'></td>
-      </tr>
-    </table>
-  </details>
-</h3>
-
-## Support upstream
-
-AyuGram's [donation page](https://docs.ayugram.one/donate/) supports the upstream
-AyuGram project. The artwork and shared features in this fork come from AyuGram
-and its contributors.
+<details>
+  <summary>Preview</summary>
+  <table>
+    <tr>
+      <td><img src='.github/demos/demo1.png' width='268' alt='Preferences'></td>
+      <td><img src='.github/demos/demo2.png' width='268' alt='AyuGram Options'></td>
+      <td><img src='.github/demos/demo3.png' width='268' alt='Message Filters'></td>
+    </tr>
+    <tr>
+      <td><img src='.github/demos/demo4.png' width='268' alt='Appearance'></td>
+      <td><img src='.github/demos/demo5.png' width='268' alt='Chats'></td>
+    </tr>
+  </table>
+</details>
 
 ## Credits
 
@@ -250,10 +250,10 @@ and its contributors.
 - [Kotatogram](https://github.com/kotatogram/kotatogram-desktop)
 - [64Gram](https://github.com/TDesktop-x64/tdesktop)
 - [Forkgram](https://github.com/forkgram/tdesktop)
-- [Nnngram](https://github.com/NextAlone/Nnngram) for the user ID and registration
+- [Nnngram](https://github.com/NextAlone/Nnngram) for user ID and registration
   date reference points
 
-### Libraries used
+### Libraries
 
 - [JSON for Modern C++](https://github.com/nlohmann/json)
 - [SQLite](https://github.com/sqlite/sqlite)
@@ -266,4 +266,5 @@ and its contributors.
 
 ### Bots
 
-- [TelegramDB](https://t.me/tgdatabase) for username lookup by ID (until closing free inline mode at 2 April 2026)
+- [TelegramDB](https://t.me/tgdatabase) for username lookup by ID, until free
+  inline mode closed on 2 April 2026
