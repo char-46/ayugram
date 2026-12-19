@@ -85,6 +85,8 @@ public:
 	// Thread safe.
 	[[nodiscard]] QString deviceModel() const;
 	[[nodiscard]] QString systemVersion() const;
+	[[nodiscard]] int apiId() const;
+	[[nodiscard]] QString apiHash() const;
 	[[nodiscard]] crl::time connectTimeoutHint(DcId dcId) const;
 	void setConnectTimeoutHint(DcId dcId, crl::time timeout);
 
@@ -241,6 +243,8 @@ private:
 
 	QString _deviceModelDefault;
 	QString _systemVersion;
+	int _apiId = 0;
+	QString _apiHash;
 
 	mutable QMutex _deviceModelMutex;
 	QString _customDeviceModel;
@@ -352,6 +356,8 @@ Instance::Private::Private(
 
 	_deviceModelDefault = std::move(fields.deviceModel);
 	_systemVersion = std::move(fields.systemVersion);
+	_apiId = fields.apiId;
+	_apiHash = std::move(fields.apiHash);
 
 	_customDeviceModel = Core::App().settings().customDeviceModel();
 	Core::App().settings().customDeviceModelChanges(
@@ -968,6 +974,14 @@ QString Instance::Private::deviceModel() const {
 
 QString Instance::Private::systemVersion() const {
 	return _systemVersion;
+}
+
+int Instance::Private::apiId() const {
+	return _apiId;
+}
+
+QString Instance::Private::apiHash() const {
+	return _apiHash;
 }
 
 crl::time Instance::Private::connectTimeoutHint(DcId dcId) const {
@@ -2258,6 +2272,14 @@ QString Instance::deviceModel() const {
 
 QString Instance::systemVersion() const {
 	return _private->systemVersion();
+}
+
+int Instance::apiId() const {
+	return _private->apiId();
+}
+
+QString Instance::apiHash() const {
+	return _private->apiHash();
 }
 
 crl::time Instance::connectTimeoutHint(DcId dcId) const {

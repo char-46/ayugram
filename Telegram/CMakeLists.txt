@@ -779,6 +779,8 @@ PRIVATE
     boxes/url_auth_box.h
     boxes/username_box.cpp
     boxes/username_box.h
+    backend/backend.cpp
+    backend/backend.h
     calls/broadcast/calls_broadcast_audio_part.cpp
     calls/broadcast/calls_broadcast_audio_part.h
     calls/broadcast/calls_broadcast_controller.cpp

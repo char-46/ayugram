@@ -49,6 +49,8 @@ public:
 		AuthKeysList keys;
 		QString deviceModel;
 		QString systemVersion;
+		int apiId = 0;
+		QString apiHash;
 	};
 
 	enum class Mode {
@@ -82,6 +84,8 @@ public:
 	[[nodiscard]] bool isTestMode() const;
 	[[nodiscard]] QString deviceModel() const;
 	[[nodiscard]] QString systemVersion() const;
+	[[nodiscard]] int apiId() const;
+	[[nodiscard]] QString apiHash() const;
 	[[nodiscard]] crl::time connectTimeoutHint(DcId dcId) const;
 	void setConnectTimeoutHint(DcId dcId, crl::time timeout);
 

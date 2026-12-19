@@ -29,10 +29,16 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "ui/ui_utility.h"
 #include "window/window_controller.h"
 
+// AyuGram includes
+#include "backend/backend.h"
+
+
 namespace Main {
 namespace {
 
 constexpr auto kWideIdsTag = ~uint64(0);
+constexpr auto kBackendApiIdPref = "backend_api_id";
+constexpr auto kBackendApiHashPref = "backend_api_hash";
 
 [[nodiscard]] QString ComposeDataString(const QString &dataName, int index) {
 	auto result = dataName;
@@ -58,6 +64,27 @@ Account::~Account() {
 
 Storage::Domain &Account::domainLocal() const {
 	return _domain->local();
+}
+
+void Account::setBackendCredentials(int apiId, const QString &apiHash) {
+	if (apiId <= 0) {
+		const auto official = Backend::Official();
+		local().clearPref(kBackendApiIdPref);
+		local().clearPref(kBackendApiHashPref);
+		return;
+	}
+	local().writePref<int>(kBackendApiIdPref, apiId);
+	local().writePref<QString>(kBackendApiHashPref, apiHash);
+}
+
+int Account::backendApiId() const {
+	return local().readPref<int>(kBackendApiIdPref, Backend::Official().apiId);
+}
+
+QString Account::backendApiHash() const {
+	return local().readPref<QString>(
+		kBackendApiHashPref,
+		Backend::Official().apiHash);
 }
 
 Storage::StartResult Account::legacyStart(
@@ -436,6 +463,8 @@ void Account::startMtp(std::unique_ptr<MTP::Config> config) {
 	fields.config = std::move(config);
 	fields.deviceModel = Platform::DeviceModelPretty();
 	fields.systemVersion = Platform::SystemVersionPretty();
+	fields.apiId = backendApiId();
+	fields.apiHash = backendApiHash();
 	_mtp = std::make_unique<MTP::Instance>(
 		MTP::Instance::Mode::Normal,
 		std::move(fields));
