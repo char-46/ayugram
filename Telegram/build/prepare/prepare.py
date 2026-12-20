@@ -628,10 +628,8 @@ win:
 winarm:
     SET "ToolsetProp=/property:PlatformToolset=v145"
 win:
-    if not defined PlatformToolset SET "ToolsetProp=/property:PlatformToolset=v145"
     msbuild -m LzmaLib.sln /property:Configuration=Debug /property:Platform="$X8664" %ToolsetProp%
 release:
-    if not defined PlatformToolset SET "ToolsetProp=/property:PlatformToolset=v145"
     msbuild -m LzmaLib.sln /property:Configuration=Release /property:Platform="$X8664" %ToolsetProp%
 """)
 
@@ -738,17 +736,14 @@ win64:
 winarm:
     perl Configure no-shared no-tests debug-VC-WIN64-ARM /FS
 win:
-    if exist Makefile del Makefile
-    copy makefile makefile.upper
-    ren makefile.upper Makefile
-    jom /f makefile -j%NUMBER_OF_PROCESSORS% build_libs
+    jom -j%NUMBER_OF_PROCESSORS% build_libs
     mkdir out.dbg
     move libcrypto.lib out.dbg
     move libssl.lib out.dbg
     move ossl_static.pdb out.dbg
 release:
     move out.dbg\\ossl_static.pdb out.dbg\\ossl_static
-    jom /f makefile clean
+    jom clean
     move out.dbg\\ossl_static out.dbg\\ossl_static.pdb
 win32_release:
     perl Configure no-shared no-tests VC-WIN32 /FS
@@ -757,10 +752,7 @@ win64_release:
 winarm_release:
     perl Configure no-shared no-tests VC-WIN64-ARM /FS /Gs4096
 win_release:
-    if exist Makefile del Makefile
-    copy makefile makefile.upper
-    ren makefile.upper Makefile
-    jom /f makefile -j%NUMBER_OF_PROCESSORS% build_libs
+    jom -j%NUMBER_OF_PROCESSORS% build_libs
     mkdir out
     move libcrypto.lib out
     move libssl.lib out
