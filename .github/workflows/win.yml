@@ -19,7 +19,6 @@ jobs:
   windows:
     name: Windows
     runs-on: windows-latest
-    timeout-minutes: 300
 
     strategy:
       matrix:
@@ -140,7 +139,17 @@ jobs:
           key: ${{ runner.OS }}-${{ matrix.arch }}-workspace-qt-${{ env.CACHE_KEY }}
           restore-keys: ${{ runner.OS }}-${{ matrix.arch }}-workspace-qt-
 
+      - name: Compiler cache.
+        uses: actions/cache/restore@v6
+        with:
+          path: ${{ env.RUNNER_TEMP }}\sccache
+          key: ${{ runner.OS }}-${{ matrix.arch }}-sccache-${{ env.CACHE_KEY }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.OS }}-${{ matrix.arch }}-sccache-${{ env.CACHE_KEY }}-
+            ${{ runner.OS }}-${{ matrix.arch }}-sccache-
+
       - name: Libraries.
+        timeout-minutes: 180
         env:
           GYP_MSVS_OVERRIDE_PATH: 'C:\Program Files\Microsoft Visual Studio\18\Enterprise\'
           GYP_MSVS_VERSION: 2026
@@ -240,8 +249,19 @@ jobs:
 
       - name: Telegram Desktop build.
         if: env.ONLY_CACHE == 'false'
+        timeout-minutes: 240
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SCCACHE_DIR: ${{ env.RUNNER_TEMP }}\sccache
+          SCCACHE_IGNORE_SERVER_IO_ERROR: '1'
+          SCCACHE_CACHE_SIZE: 5G
         run: |
           cd %TBUILD%\%REPO_NAME%\Telegram
+
+          gh release download --repo mozilla/sccache --pattern "*x86_64-pc-windows-msvc.tar.gz" --dir %RUNNER_TEMP%\sccache-bin
+          for %%f in (%RUNNER_TEMP%\sccache-bin\*.tar.gz) do tar -xf "%%f" -C %RUNNER_TEMP%\sccache-bin
+          for /f "delims=" %%i in ('dir /b /s %RUNNER_TEMP%\sccache-bin\sccache.exe') do set SCCACHE_EXE=%%i
+          if not defined SCCACHE_EXE exit /b 1
 
           call configure.bat ^
           %TDESKTOP_BUILD_GENERATOR% ^
@@ -253,9 +273,18 @@ jobs:
           -D CMAKE_POLICY_DEFAULT_CMP0218=OLD ^
           -D "CMAKE_MSVC_DEBUG_INFORMATION_FORMAT=" ^
           -D DESKTOP_APP_NO_PDB=ON ^
+          -D CMAKE_C_COMPILER_LAUNCHER=%SCCACHE_EXE% ^
+          -D CMAKE_CXX_COMPILER_LAUNCHER=%SCCACHE_EXE% ^
           %TDESKTOP_BUILD_DEFINE%
 
           cmake --build ..\out --config Release --parallel
+
+      - name: Save compiler cache.
+        if: always() && env.ONLY_CACHE == 'false'
+        uses: actions/cache/save@v6
+        with:
+          path: ${{ env.RUNNER_TEMP }}\sccache
+          key: ${{ runner.OS }}-${{ matrix.arch }}-sccache-${{ env.CACHE_KEY }}-${{ github.sha }}
 
       - name: Move artifact.
         if: env.ONLY_CACHE == 'false' && ((env.UPLOAD_ARTIFACT == 'true') || (github.ref == 'refs/heads/nightly'))
