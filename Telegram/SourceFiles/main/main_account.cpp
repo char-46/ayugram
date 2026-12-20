@@ -62,14 +62,14 @@ void ApplyBackendDcs(MTP::Instance &mtp, int apiId) {
 	}
 	auto options = QVector<MTPDcOption>();
 	for (const auto &dc : i->dcOptions) {
-		auto flags = MTPDcOption::Flag(0);
+		auto flags = MTPDdcOption::Flag(0);
 		if (dc.mediaOnly) {
-			flags |= MTPDcOption::Flag::f_media_only;
+			flags |= MTPDdcOption::Flag::f_media_only;
 		} else {
-			flags |= MTPDcOption::Flag::f_tcpo_only;
+			flags |= MTPDdcOption::Flag::f_tcpo_only;
 		}
 		options.push_back(MTPdcOption(
-			MTP_flags(flags | MTPDcOption::Flag::f_port),
+			MTP_flags(flags | MTPDdcOption::Flag::f_port),
 			MTP_int(dc.dcId),
 			MTP_string(dc.ip.toStdString()),
 			MTP_int(dc.port),
