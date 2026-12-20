@@ -62,14 +62,15 @@ void ApplyBackendDcs(MTP::Instance &mtp, int apiId) {
 	}
 	auto options = QVector<MTPDcOption>();
 	for (const auto &dc : i->dcOptions) {
-		auto flags = MTPDdcOption::Flag(0);
+		auto flags = MTPDdcOption::Flags(0);
 		if (dc.mediaOnly) {
 			flags |= MTPDdcOption::Flag::f_media_only;
 		} else {
 			flags |= MTPDdcOption::Flag::f_tcpo_only;
 		}
-		options.push_back(MTPdcOption(
-			MTP_flags(flags | MTPDdcOption::Flag::f_port),
+		flags |= MTPDdcOption::Flag::f_port;
+		options.push_back(MTPDcOption(
+			MTP_flags(flags),
 			MTP_int(dc.dcId),
 			MTP_string(dc.ip.toStdString()),
 			MTP_int(dc.port),
@@ -83,7 +84,7 @@ void ApplyBackendDcs(MTP::Instance &mtp, int apiId) {
 	});
 	mtp.dcOptions().setFromList(MTP_vector<MTPDcOption>(options));
 	if (main != end(i->dcOptions)) {
-		mtp.setMainDcId(BareDcId(main->dcId));
+		mtp.setMainDcId(MTP::BareDcId(main->dcId));
 	}
 }
 
@@ -513,11 +514,12 @@ void Account::startMtp(std::unique_ptr<MTP::Config> config) {
 	fields.systemVersion = Platform::SystemVersionPretty();
 	fields.apiId = backendApiId();
 	fields.apiHash = backendApiHash();
+	const auto apiId = fields.apiId;
 	_mtp = std::make_unique<MTP::Instance>(
 		MTP::Instance::Mode::Normal,
 		std::move(fields));
 
-	ApplyBackendDcs(*_mtp, fields.apiId);
+	ApplyBackendDcs(*_mtp, apiId);
 
 	const auto writingKeys = _mtp->lifetime().make_state<bool>(false);
 	_mtp->writeKeysRequests(
