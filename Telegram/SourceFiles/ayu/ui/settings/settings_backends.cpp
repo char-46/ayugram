@@ -22,6 +22,7 @@
 #include "ui/wrap/vertical_layout.h"
 #include "window/window_session_controller.h"
 
+#include "styles/style_layers.h"
 #include "styles/style_menu_icons.h"
 #include "styles/style_settings.h"
 
@@ -104,7 +105,7 @@ void ShowPasteBox(not_null<Window::SessionController*> controller) {
 			st::defaultInputField,
 			Plain(u"Paste backend JSON"_q)));
 		field->setMaxLength(kMaxBackendConfigSize);
-		box->addButton(u"Add"_q, [=] {
+		box->addButton(Plain(u"Add"_q), [=] {
 			const auto json = field->getLastText().toUtf8();
 			if (json.isEmpty()) {
 				return;
@@ -162,7 +163,7 @@ void FillRows(
 	auto &settings = AyuSettings::getInstance();
 	const auto list = settings.backends();
 
-	AddSubsectionTitle(rows, Plain(u"Default backend for new accounts"_q));
+	Ui::AddSubsectionTitle(rows, Plain(u"Default backend for new accounts"_q));
 	AddChooseButtonWithIconAndRightText(
 		rows,
 		controller,
@@ -191,8 +192,8 @@ void FillRows(
 	});
 
 	if (!list.empty()) {
-		AddSkip(rows);
-		AddDividerText(rows, Plain(u"Custom backends"_q));
+		Ui::AddSkip(rows);
+		Ui::AddDividerText(rows, Plain(u"Custom backends"_q));
 	}
 	for (const auto &info : list) {
 		const auto name = BackendName(info);
@@ -217,8 +218,8 @@ void FillRows(
 		});
 	}
 
-	AddSkip(rows);
-	AddDividerText(rows, Plain(
+	Ui::AddSkip(rows);
+	Ui::AddDividerText(rows, Plain(
 		u"A backend is a JSON object with id, displayName, apiId, apiHash "
 		u"and an optional dcOptions list (id, ip, port, media)."_q));
 	AddButtonWithIcon(
@@ -241,52 +242,6 @@ void FillRows(
 
 } // namespace
 
-rpl::producer<QString> AyuBackends::title() {
-	return rpl::single(u"Backends"_q);
-}
-
-AyuBackends::AyuBackends(
-	QWidget *parent,
-	not_null<Window::SessionController*> controller)
-: Section(parent, controller) {
-	setupContent();
-}
-
-void AyuBackends::setupContent() {
-	const auto content = Ui::CreateChild<Ui::VerticalLayout>(this);
-
-	const auto rebuild = crl::guard(this, [=] {
-		FillRows(content, controller());
-		Ui::ResizeFitChild(this, content);
-	});
-
-	// Rows are rebuilt whenever the list or the default changes.
-	const auto clear = [=] {
-		content->clear();
-	};
-
-	auto &settings = AyuSettings::getInstance();
-	settings.backendsChanges(
-	) | rpl::on_next([=](const Backend::List &) {
-		clear();
-		rebuild();
-	}, lifetime());
-	settings.defaultBackendIdChanges(
-	) | rpl::on_next([=](const QString &) {
-		clear();
-		rebuild();
-	}, lifetime());
-
-	rebuild();
-}
-
-Type AyuBackendsId() {
-	return AyuBackends::Id();
-}
-
-} // namespace Settings
-
-} // namespace
 
 namespace {
 
