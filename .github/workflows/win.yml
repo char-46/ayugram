@@ -13,6 +13,10 @@ on:
         description: "Only build and cache libraries"
         type: boolean
         default: false
+      upload_libs:
+        description: "Upload compiled libraries for local builds"
+        type: boolean
+        default: false
 
 jobs:
 
@@ -157,6 +161,17 @@ jobs:
           set CARGO_INCREMENTAL=0
           cd %TBUILD%
           %REPO_NAME%\Telegram\build\prepare\win.bat silent skip-debug
+
+      - name: Upload libraries for local builds.
+        if: inputs.upload_libs == true
+        uses: actions/upload-artifact@v7
+        with:
+          name: windows-x64-libraries
+          path: |
+            ${{ env.LibrariesPath }}
+            ${{ env.TBUILD }}\ThirdParty
+          compression-level: 1
+          if-no-files-found: error
 
       - name: Read configuration matrix.
         shell: bash
