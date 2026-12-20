@@ -246,14 +246,10 @@ void FillRows(
 
 namespace {
 
-[[nodiscard]] rpl::producer<QString> Title() {
-	return rpl::single(u"Backends"_q);
-}
-
 const auto kMeta = BuildHelper({
 	.id = AyuBackends::Id(),
 	.parentId = AyuMain::Id(),
-	.title = &Title,
+	.title = u"Backends"_q,
 	.icon = &st::menuIconIpAddress,
 }, [](SectionBuilder &builder) {
 	builder.add([](const BuildContext &ctx) {
@@ -288,7 +284,7 @@ const auto kMeta = BuildHelper({
 } // namespace
 
 rpl::producer<QString> AyuBackends::title() {
-	return kMeta.title();
+	return rpl::single(u"Backends"_q);
 }
 
 AyuBackends::AyuBackends(
