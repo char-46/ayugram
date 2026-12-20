@@ -30,9 +30,15 @@ connection rather than from compile-time constants.
 - `Main::Account` stores backend credentials in local prefs. Official accounts
   store no override and use the built-in credentials.
 
-Not implemented: backend management UI, backend configuration or QR import UI,
-account grouping in the account list, and custom DC injection from
-`Backend::Info::dcOptions`. See [MULTIBACKEND.md](MULTIBACKEND.md).
+A **Backends** page under Settings > AyuGram lists the stored backends. A
+backend can be added by pasting JSON or importing a `.json` file, and can be
+removed from the same page. One backend is selected as the default; new
+accounts added after that use its credentials, and its `dcOptions` list
+replaces the data center list for those accounts. The page text is English
+only.
+
+Not implemented: QR import and account grouping in the account list. See
+[MULTIBACKEND.md](MULTIBACKEND.md).
 
 ## Features from this fork
 

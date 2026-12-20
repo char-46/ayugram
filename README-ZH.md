@@ -27,8 +27,11 @@ AyuGram 是 Telegram Desktop 的一个分支。本仓库基于
   `initConnection` 使用当前实例的凭据。
 - `Main::Account` 将后端凭据保存在本地偏好设置中。官方账户不保存覆盖值，使用内置凭据。
 
-尚未实现：后端管理界面、后端配置或二维码导入界面、账户列表按后端分组、从
-`Backend::Info::dcOptions` 注入自定义 DC。详见 [MULTIBACKEND.md](MULTIBACKEND.md)。
+在“设置 > AyuGram > Backends”页面可以管理已保存的后端：粘贴 JSON 或导入 `.json`
+文件添加后端，也可在同一页面删除。选定一个默认后端后，之后添加的账户使用它的凭据，
+其 `dcOptions` 列表会替换这些账户的数据中心地址。该页面的界面文字目前只有英文。
+
+尚未实现：二维码导入、账户列表按后端分组。详见 [MULTIBACKEND.md](MULTIBACKEND.md)。
 
 ## 本分支的功能
 

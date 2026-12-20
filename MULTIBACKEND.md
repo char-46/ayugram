@@ -39,9 +39,11 @@ re-types apiId/apiHash when adding another account.
 
 ## Status
 
-Core plumbing + credential injection is implemented. Not yet implemented:
-backend management UI, QR/config import UI, account grouping in the account
-list, and custom DC injection from `Backend::Info::dcOptions`.
+Core plumbing, credential injection, custom DC injection and a backend
+management page (Settings > AyuGram > Backends) are implemented. The page
+adds backends from pasted or file JSON, removes them, and selects the
+default backend that new accounts use. Not yet implemented: QR import,
+account grouping in the account list, and localized page text.
 
 ## Build
 
