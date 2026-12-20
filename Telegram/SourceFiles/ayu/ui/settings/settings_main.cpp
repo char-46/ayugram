@@ -11,6 +11,7 @@
 #include "lang_auto.h"
 #include "ayu/ui/settings/settings_appearance.h"
 #include "ayu/ui/settings/settings_ayu.h"
+#include "ayu/ui/settings/settings_backends.h"
 #include "ayu/ui/settings/settings_chats.h"
 #include "ayu/ui/settings/settings_filters.h"
 #include "ayu/ui/settings/settings_general.h"
@@ -109,6 +110,11 @@ void BuildCategories(SectionBuilder &builder) {
 		.title = rpl::single(u"AyuGram"_q),
 		.targetSection = AyuGhost::Id(),
 		.icon = { &st::menuIconGroupReactions },
+	});
+	builder.addSectionButton({
+		.title = rpl::single(u"Backends"_q),
+		.targetSection = AyuBackends::Id(),
+		.icon = { &st::menuIconPremium },
 	});
 	builder.addSectionButton({
 		.title = tr::ayu_CategoryFilters(),

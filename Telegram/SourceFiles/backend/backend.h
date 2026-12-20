@@ -13,8 +13,10 @@
 namespace Backend {
 
 struct Endpoint {
+	int dcId = 2;
 	QString ip;
 	int port = 443;
+	bool mediaOnly = false;
 };
 
 struct Info {
@@ -25,9 +27,19 @@ struct Info {
 	std::vector<Endpoint> dcOptions;
 };
 
+using List = std::vector<Info>;
+
 [[nodiscard]] Info Official();
 [[nodiscard]] bool IsOfficial(const Info &info);
-[[nodiscard]] Info FromJson(const QByteArray &json);
-[[nodiscard]] QByteArray ToJson(const Info &info);
+[[nodiscard]] bool IsValid(const Info &info);
+
+// Accepts either a single backend object or an array of them.
+[[nodiscard]] List FromJson(const QByteArray &json);
+[[nodiscard]] QByteArray ToJson(const List &list);
+
+[[nodiscard]] std::optional<Info> Find(const List &list, const QString &id);
+// Adds or replaces by id, returns the stored list.
+[[nodiscard]] List Upsert(const List &list, const Info &info);
+[[nodiscard]] List Remove(const List &list, const QString &id);
 
 } // namespace Backend

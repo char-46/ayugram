@@ -7,6 +7,7 @@
 #pragma once
 
 #include "ayu/features/link_preview/link_preview_rules.h"
+#include "backend/backend.h"
 #include "core/version.h"
 #include "ayu/libs/json.hpp"
 #include "ayu/libs/json_ext.hpp"
@@ -472,6 +473,13 @@ public:
 	[[nodiscard]] bool disableAutoLoginToken() const { return _disableAutoLoginToken.current(); }
 	[[nodiscard]] bool disableGlobalSearch() const { return _disableGlobalSearch.current(); }
 
+	[[nodiscard]] const Backend::List &backends() const { return _backends.current(); }
+	void setBackends(const Backend::List &val);
+	[[nodiscard]] rpl::producer<Backend::List> backendsChanges() const { return _backends.changes(); }
+	[[nodiscard]] const QString &defaultBackendId() const { return _defaultBackendId.current(); }
+	void setDefaultBackendId(const QString &val);
+	[[nodiscard]] rpl::producer<QString> defaultBackendIdChanges() const { return _defaultBackendId.changes(); }
+
 	void setSaveDeletedMessages(bool val);
 	void setSaveMessagesHistory(bool val);
 	void setSaveForBots(bool val);
@@ -875,6 +883,9 @@ private:
 	rpl::variable<std::vector<AyuFeatures::LinkPreviewRules::OpenRule>> _linkOpenRules;
 	rpl::variable<bool> _disableAutoLoginToken = false;
 	rpl::variable<bool> _disableGlobalSearch = false;
+
+	rpl::variable<Backend::List> _backends;
+	rpl::variable<QString> _defaultBackendId = u"official"_q;
 
 	rpl::variable<bool> _useGlobalGhostMode = true;
 	std::map<uint64, std::unique_ptr<GhostModeAccountSettings>> _ghostAccounts;

@@ -1459,6 +1459,22 @@ void AyuSettings::setDisableGlobalSearch(bool val) {
 	save();
 }
 
+void AyuSettings::setBackends(const Backend::List &val) {
+	if (_backends.current() == val) return;
+	_backends = val;
+	if (!Backend::Find(val, _defaultBackendId.current())) {
+		_defaultBackendId = u"official"_q;
+	}
+	save();
+}
+
+void AyuSettings::setDefaultBackendId(const QString &val) {
+	const auto normalized = val.isEmpty() ? u"official"_q : val;
+	if (_defaultBackendId.current() == normalized) return;
+	_defaultBackendId = normalized;
+	save();
+}
+
 void to_json(nlohmann::json &j, const AyuSettings &s) {
 	auto ghostAccounts = nlohmann::json::object();
 	for (const auto &[key, value] : s._ghostAccounts) {
@@ -1572,6 +1588,8 @@ void to_json(nlohmann::json &j, const AyuSettings &s) {
 		{"linkOpenRules", AyuFeatures::LinkPreviewRules::FormatOpen(s._linkOpenRules.current())},
 		{"disableAutoLoginToken", s._disableAutoLoginToken.current()},
 		{"disableGlobalSearch", s._disableGlobalSearch.current()},
+		{"backends", json::parse(Backend::ToJson(s._backends.current()).toStdString())},
+		{"defaultBackendId", s._defaultBackendId.current().toStdString()},
 		{"messageShotSettings", s._messageShotSettings}
 	};
 }
@@ -1713,6 +1731,16 @@ void from_json(const nlohmann::json &j, AyuSettings &s) {
 		: defaults._linkOpenRules.current();
 	s._disableAutoLoginToken = ValueOr(j, "disableAutoLoginToken", defaults._disableAutoLoginToken.current());
 	s._disableGlobalSearch = ValueOr(j, "disableGlobalSearch", defaults._disableGlobalSearch.current());
+	if (j.contains("backends")) {
+		try {
+			s._backends = Backend::FromJson(QByteArray::fromStdString(j["backends"].dump()));
+		} catch (...) {
+			LOG(("AyuGramSettings: failed to parse backends"));
+		}
+	}
+	if (j.contains("defaultBackendId") && j["defaultBackendId"].is_string()) {
+		s._defaultBackendId = QString::fromStdString(j["defaultBackendId"].get<std::string>());
+	}
 
 	const auto messageShotSettings = j.find("messageShotSettings");
 	if (messageShotSettings != j.end() && messageShotSettings->is_object()) {

@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #pragma once
 
 #include "base/weak_ptr.h"
+#include "backend/backend.h"
 #include "mtproto/mtp_instance.h"
 #include "mtproto/mtproto_auth_key.h"
 
@@ -87,6 +88,8 @@ public:
 	void setBackendCredentials(int apiId, const QString &apiHash);
 	[[nodiscard]] int backendApiId() const;
 	[[nodiscard]] QString backendApiHash() const;
+	// Applied when the MTP instance starts, before any request is sent.
+	void setStartBackend(const Backend::Info &info);
 
 	// Each time the main session changes a new copy of the pointer is fired.
 	// This allows to resend the requests that were not requiring auth, and
@@ -167,6 +170,7 @@ private:
 	int32 _sessionUserStreamVersion = 0;
 	std::unique_ptr<SessionSettings> _storedSessionSettings;
 	MTP::Instance::Fields _mtpFields;
+	std::optional<Backend::Info> _startBackend;
 	MTP::AuthKeysList _mtpKeysToDestroy;
 	bool _loggingOut = false;
 	bool _destroyingSession = false;

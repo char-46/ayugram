@@ -8,6 +8,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 #include "main/main_domain.h"
 
 #include "core/application.h"
+#include "ayu/ayu_settings.h"
 #include "core/core_settings.h"
 #include "core/crash_reports.h"
 #include "core/shortcuts.h"
@@ -376,6 +377,12 @@ not_null<Main::Account*> Domain::add(MTP::Environment environment) {
 		.account = std::make_unique<Account>(this, _dataName, index)
 	});
 	const auto account = _accounts.back().account.get();
+	const auto &ayuSettings = AyuSettings::getInstance();
+	if (const auto backend = Backend::Find(
+			ayuSettings.backends(),
+			ayuSettings.defaultBackendId())) {
+		account->setStartBackend(*backend);
+	}
 	account->setMtpMainDcId(mainDcId);
 	_local->startAdded(account, std::move(config));
 	watchSession(account);

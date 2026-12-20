@@ -31,6 +31,7 @@ https://github.com/telegramdesktop/tdesktop/blob/master/LEGAL
 
 // AyuGram includes
 #include "backend/backend.h"
+#include "ayu/ayu_settings.h"
 
 
 namespace Main {
@@ -47,6 +48,43 @@ constexpr auto kBackendApiHashPref = "backend_api_hash";
 		result += '#' + QString::number(index + 1);
 	}
 	return result;
+}
+
+// Replaces the data center list when the account's credentials belong to a
+// custom backend that ships its own endpoints.
+void ApplyBackendDcs(MTP::Instance &mtp, int apiId) {
+	const auto &list = AyuSettings::getInstance().backends();
+	const auto i = ranges::find_if(list, [&](const Backend::Info &info) {
+		return info.apiId == apiId && !info.dcOptions.empty();
+	});
+	if (i == end(list)) {
+		return;
+	}
+	auto options = QVector<MTPDcOption>();
+	for (const auto &dc : i->dcOptions) {
+		auto flags = MTPDcOption::Flag(0);
+		if (dc.mediaOnly) {
+			flags |= MTPDcOption::Flag::f_media_only;
+		} else {
+			flags |= MTPDcOption::Flag::f_tcpo_only;
+		}
+		options.push_back(MTPdcOption(
+			MTP_flags(flags | MTPDcOption::Flag::f_port),
+			MTP_int(dc.dcId),
+			MTP_string(dc.ip.toStdString()),
+			MTP_int(dc.port),
+			MTP_bytes(QByteArray())));
+	}
+	if (options.isEmpty()) {
+		return;
+	}
+	const auto main = ranges::find_if(i->dcOptions, [](const Backend::Endpoint &dc) {
+		return !dc.mediaOnly;
+	});
+	mtp.dcOptions().setFromList(MTP_vector<MTPDcOption>(options));
+	if (main != end(i->dcOptions)) {
+		mtp.setMainDcId(BareDcId(main->dcId));
+	}
 }
 
 } // namespace
@@ -455,8 +493,19 @@ void Account::setMtpAuthorization(const QByteArray &serialized) {
 		).arg(_mtpKeysToDestroy.size()));
 }
 
+void Account::setStartBackend(const Backend::Info &info) {
+	_startBackend = info;
+}
+
 void Account::startMtp(std::unique_ptr<MTP::Config> config) {
 	Expects(!_mtp);
+
+	if (_startBackend) {
+		const auto backend = base::take(_startBackend);
+		if (Backend::IsValid(*backend)) {
+			setBackendCredentials(backend->apiId, backend->apiHash);
+		}
+	}
 
 	auto fields = base::take(_mtpFields);
 	fields.config = std::move(config);
@@ -467,6 +516,8 @@ void Account::startMtp(std::unique_ptr<MTP::Config> config) {
 	_mtp = std::make_unique<MTP::Instance>(
 		MTP::Instance::Mode::Normal,
 		std::move(fields));
+
+	ApplyBackendDcs(*_mtp, fields.apiId);
 
 	const auto writingKeys = _mtp->lifetime().make_state<bool>(false);
 	_mtp->writeKeysRequests(
