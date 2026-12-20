@@ -19,6 +19,7 @@
 #include "ui/boxes/confirm_box.h"
 #include "ui/layers/generic_box.h"
 #include "ui/widgets/fields/input_field.h"
+#include "ui/vertical_list.h"
 #include "ui/wrap/vertical_layout.h"
 #include "window/window_session_controller.h"
 
@@ -163,7 +164,7 @@ void FillRows(
 	auto &settings = AyuSettings::getInstance();
 	const auto list = settings.backends();
 
-	Ui::AddSubsectionTitle(rows, Plain(u"Default backend for new accounts"_q));
+	AddSubsectionTitle(rows, Plain(u"Default backend for new accounts"_q));
 	AddChooseButtonWithIconAndRightText(
 		rows,
 		controller,
@@ -192,8 +193,8 @@ void FillRows(
 	});
 
 	if (!list.empty()) {
-		Ui::AddSkip(rows);
-		Ui::AddDividerText(rows, Plain(u"Custom backends"_q));
+		AddSkip(rows);
+		AddDividerText(rows, Plain(u"Custom backends"_q));
 	}
 	for (const auto &info : list) {
 		const auto name = BackendName(info);
@@ -218,8 +219,8 @@ void FillRows(
 		});
 	}
 
-	Ui::AddSkip(rows);
-	Ui::AddDividerText(rows, Plain(
+	AddSkip(rows);
+	AddDividerText(rows, Plain(
 		u"A backend is a JSON object with id, displayName, apiId, apiHash "
 		u"and an optional dcOptions list (id, ip, port, media)."_q));
 	AddButtonWithIcon(
