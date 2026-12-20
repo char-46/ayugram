@@ -167,9 +167,7 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: windows-x64-libraries
-          path: |
-            ${{ env.LibrariesPath }}
-            ${{ env.TBUILD }}\ThirdParty
+          path: ${{ env.LibrariesPath }}
           compression-level: 1
           if-no-files-found: error
 
