@@ -535,7 +535,7 @@ void rewriteSettingsIfNeeded() {
 QString readAutoupdatePrefix() {
 	Expects(!Core::UpdaterDisabled());
 
-	return u"https://github.com/Bush2021/ayugram/releases/download/updates"_q;
+	return u"https://github.com/char-46/ayugram/releases/download/updates"_q;
 }
 
 QString updateManifestFile() {

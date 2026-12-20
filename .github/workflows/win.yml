@@ -297,7 +297,7 @@ jobs:
 
       - name: Pack update.
         id: pack
-        if: env.ONLY_CACHE == 'false' && github.ref == 'refs/heads/dev'
+        if: env.ONLY_CACHE == 'false' && (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/multi-backend')
         shell: bash
         env:
           SIGNING_KEY: ${{ secrets.AYU_UPDATE_SIGNING_KEY }}
@@ -317,7 +317,7 @@ jobs:
             -target win64 \
             -channel stable -counter "$AYU_BUILD_NUMBER" \
             -keys-loc "$TBUILD/$REPO_NAME/Telegram/Resources/ayu/update" \
-            -local-key "$key" -local-key-id ayu-2026a
+            -local-key "$key" -local-key-id char46-2026a
           mkdir ../update
           mv td-update-* ../update/
           echo "packed=true" >> "$GITHUB_OUTPUT"
