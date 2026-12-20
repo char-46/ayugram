@@ -2,7 +2,7 @@ name: Sync upstream
 
 on:
   schedule:
-    - cron: '0 */6 * * *'
+    cron: '0 */6 * * *'
   workflow_dispatch:
     inputs:
       tag:
@@ -16,6 +16,7 @@ permissions:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - name: Checkout multi-backend
         uses: actions/checkout@v4
@@ -51,30 +52,41 @@ jobs:
             TAG=$(curl -s https://github.com/Bush2021/ayugram/releases.atom \
               | grep -oP 'tag/v\K[^<]+' | grep -v '^-' | head -1)
           fi
+          if [ -z "$TAG" ]; then
+            echo "::error::could not resolve an upstream tag"
+            exit 1
+          fi
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
           echo "Upstream tag: $TAG"
 
-      - name: Fetch upstream tag
+      - name: Add upstream remote and fetch tag
         run: |
-          git fetch upstream "refs/tags/${{ steps.ver.outputs.tag }}:refs/tags/${{ steps.ver.outputs.tag }}"
+          git remote add upstream https://github.com/Bush2021/ayugram.git
+          git fetch upstream "+refs/tags/${{ steps.ver.outputs.tag }}:refs/tags/${{ steps.ver.outputs.tag }}"
 
-      - name: Rebase our commits onto upstream
+      - name: Merge upstream into multi-backend
         run: |
-          BASE=$(git merge-base upstream/${{ steps.ver.outputs.tag }} HEAD || true)
-          OURS=$(git rev-list --count "$BASE"..HEAD)
-          echo "Rebasing $OURS patch commits onto ${{ steps.ver.outputs.tag }}"
-          # Our changes are the commits after the last upstream merge on multi-backend.
-          git rebase --onto "upstream/${{ steps.ver.outputs.tag }}" "$BASE" HEAD
+          if git merge-base --is-ancestor "${{ steps.ver.outputs.tag }}" HEAD; then
+            echo "Already up to date with ${{ steps.ver.outputs.tag }}."
+            echo "merged=false" >> "$GITHUB_ENV"
+            exit 0
+          fi
+          # A merge keeps our history readable. A rebase would rewrite every
+          # commit we pushed. Conflicts stop the job for a human to resolve.
+          git merge --no-ff --no-edit "${{ steps.ver.outputs.tag }}"
+          echo "merged=true" >> "$GITHUB_ENV"
 
       - name: Verify signed commits
         run: |
           git log --show-signature -5 --format='%H %s'
 
-      - name: Push rebased branch
+      - name: Push merged branch
+        if: env.merged == 'true'
         run: |
-          git push --force-with-lease origin multi-backend
+          git push origin multi-backend
 
       - name: Tag signed release
+        if: env.merged == 'true'
         run: |
           TAG="multi-${{ steps.ver.outputs.tag }}"
           git tag -s "$TAG" -m "Multi-backend build based on ${{ steps.ver.outputs.tag }}"
