@@ -1460,7 +1460,6 @@ void AyuSettings::setDisableGlobalSearch(bool val) {
 }
 
 void AyuSettings::setBackends(const Backend::List &val) {
-	if (_backends.current() == val) return;
 	_backends = val;
 	if (!Backend::Find(val, _defaultBackendId.current())) {
 		_defaultBackendId = u"official"_q;
