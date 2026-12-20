@@ -68,13 +68,12 @@ void ApplyBackendDcs(MTP::Instance &mtp, int apiId) {
 		} else {
 			flags |= MTPDdcOption::Flag::f_tcpo_only;
 		}
-		flags |= MTPDdcOption::Flag::f_port;
-		options.push_back(MTPDcOption(
+		options.push_back(MTP_dcOption(
 			MTP_flags(flags),
 			MTP_int(dc.dcId),
 			MTP_string(dc.ip.toStdString()),
 			MTP_int(dc.port),
-			MTP_bytes(QByteArray())));
+			MTPbytes()));
 	}
 	if (options.isEmpty()) {
 		return;
