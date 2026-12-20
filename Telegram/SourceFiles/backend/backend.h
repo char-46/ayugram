@@ -27,6 +27,21 @@ struct Info {
 	std::vector<Endpoint> dcOptions;
 };
 
+[[nodiscard]] inline bool operator==(const Endpoint &a, const Endpoint &b) {
+	return (a.dcId == b.dcId)
+		&& (a.ip == b.ip)
+		&& (a.port == b.port)
+		&& (a.mediaOnly == b.mediaOnly);
+}
+
+[[nodiscard]] inline bool operator==(const Info &a, const Info &b) {
+	return (a.id == b.id)
+		&& (a.displayName == b.displayName)
+		&& (a.apiId == b.apiId)
+		&& (a.apiHash == b.apiHash)
+		&& (a.dcOptions == b.dcOptions);
+}
+
 using List = std::vector<Info>;
 
 [[nodiscard]] Info Official();
